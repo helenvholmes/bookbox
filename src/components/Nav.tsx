@@ -412,12 +412,13 @@ export function Nav({ years, lists, canSignOut }: Props) {
   if (pathname === "/login") return null;
   const onLibrary = pathname === "/library";
   // Pages reached from the Menu tab, which lights up while you're on one.
-  const inMenu = ["/people", "/tags", "/lists", "/series", "/calendar", "/missing-covers", "/missing-isbns", "/duplicates", "/refresh", "/spotify", "/settings"].some((p) => pathname.startsWith(p));
+  const inMenu = ["/people", "/tags", "/lists", "/series", "/missing-covers", "/missing-isbns", "/duplicates", "/refresh", "/spotify", "/settings"].some((p) => pathname.startsWith(p));
 
   const tabs = [
     { href: "/library", label: "Library", d: ICONS.library, active: onLibrary || (pathname.startsWith("/books/") && pathname !== "/books/new") },
     { href: "/books/new", label: "Add", d: ICONS.add, active: pathname === "/books/new" },
     { href: "/stats", label: "Stats", d: ICONS.stats, active: pathname.startsWith("/stats") },
+    { href: "/calendar", label: "Calendar", d: ICONS.calendar, active: pathname.startsWith("/calendar") },
   ];
   const tappedIndex = tapped?.from === location ? tabs.findIndex((t) => t.href === tapped.href) : -1;
   // Which tab is lit: the one just tapped, else this page's (the Menu tab is the last), else none.

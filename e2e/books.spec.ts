@@ -126,7 +126,7 @@ test("moving a book to another shelf goes straight there", async ({ page }) => {
 test("the phone's tab bar and menu are easy to tap", async ({ page }) => {
   await page.goto("/people");
   const tabs = page.getByRole("navigation", { name: "Tabs" });
-  await expect(tabs.getByRole("link")).toHaveText(["Library", "Add", "Stats"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Library", "Add", "Stats", "Calendar"]);
   // People and Tags are in the menu, which lights up while you're on one of them.
   await expect(tabs.getByRole("button", { name: "Menu" })).toHaveClass(/text-ink/);
 
@@ -135,6 +135,11 @@ test("the phone's tab bar and menu are easy to tap", async ({ page }) => {
       els.map((e) => [e.getAttribute("aria-label") || e.textContent?.trim(), e.getBoundingClientRect()] as const).filter(([, r]) => r.width < 40 || r.height < 40).map(([name]) => name),
     );
   expect(await tooSmall("nav[aria-label=Tabs] :is(a, button)")).toEqual([]);
+  // Calendar has a tab of its own, lit while you're on it.
+  await tabs.getByRole("link", { name: "Calendar" }).click();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(tabs.getByRole("link", { name: "Calendar" })).toHaveClass(/text-ink/);
+  await expect(tabs.getByRole("button", { name: "Menu" })).not.toHaveClass(/text-ink/);
   await tabs.getByRole("button", { name: "Menu" }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu.getByRole("link", { name: "Tags" })).toBeVisible();
