@@ -6,9 +6,11 @@ import { PageMotion } from "@/components/PageMotion";
 import { TouchPrefetch } from "@/components/TouchPrefetch";
 import { OfflineSupport } from "@/components/OfflineSupport";
 import { BackgroundSync } from "@/components/BackgroundSync";
+import { HomeScreenPrompt } from "@/components/HomeScreenPrompt";
 import { authEnabled } from "@/lib/auth";
 import { demoMode } from "@/lib/demo";
 import { getFacets, listLists } from "@/lib/books";
+import { homeScreenPromptDismissed } from "@/lib/settings";
 import { UsageTracker } from "@/components/UsageTracker";
 import { currentAccount } from "@/lib/session";
 import { tracked } from "@/lib/usage";
@@ -41,6 +43,11 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <PageMotion />
       </Suspense>
       {process.env.NODE_ENV === "development" && <LocalCopyNotice />}
+      {!demoMode() && (
+        <Suspense>
+          <HomeScreenNotice />
+        </Suspense>
+      )}
       {/* Three steps, so the page never shifts sideways: an empty sidebar of the right size in the first
           bytes, then its links (Nav reads the URL's query string, which needs a Suspense boundary of its
           own), then the years and lists once their query returns. */}
@@ -75,6 +82,11 @@ async function LocalCopyNotice() {
   const { canPull, isStale, lastPulled } = await import("@/lib/pull-cloud");
   if (!canPull() || !isStale()) return null;
   return <LocalCopyBanner pulledAt={lastPulled()} />;
+}
+
+/** How to add BookBox to the home screen, until it's closed once (see HomeScreenPrompt). */
+async function HomeScreenNotice() {
+  return (await homeScreenPromptDismissed()) ? null : <HomeScreenPrompt />;
 }
 
 /** Usage tracking for invited people who opted in, in Settings (see src/lib/usage.ts). Never the owner. */

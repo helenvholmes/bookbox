@@ -5,7 +5,7 @@ import { notInDemo } from "@/lib/demo";
 import { cleanGoodreadsBook, fetchImportedCovers, findMatches, importGoodreadsBooks, parseGoodreadsCsv, type GoodreadsBook } from "@/lib/goodreads";
 import { cleanLibbyBook, type LibbyBook } from "@/lib/libby";
 import { fetchLibbyCovers, importLibbyBooks } from "@/lib/libby-import";
-import { saveSettings } from "@/lib/settings";
+import { dismissHomeScreenPrompt, saveSettings } from "@/lib/settings";
 import { track } from "@/lib/usage";
 
 export type SettingsState = { savedAt?: number } | null;
@@ -14,6 +14,11 @@ export async function saveSettingsAction(_prev: SettingsState, fd: FormData): Pr
   await saveSettings({ ownerName: String(fd.get("owner_name") ?? "") });
   revalidatePath("/", "layout");
   return { savedAt: Date.now() };
+}
+
+/** Closing the "Add BookBox to your home screen" popup: it isn't shown again, on any device. */
+export async function dismissHomeScreenPromptAction() {
+  await dismissHomeScreenPrompt();
 }
 
 const KEY = /^[A-Za-z0-9]{16,64}$/;
