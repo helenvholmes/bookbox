@@ -20,7 +20,6 @@ export function useInstalled() {
 
 /** Settings → Home screen: how to add BookBox as an app, or a note that you already have. */
 export function HomeScreenHelp() {
-  const installed = useInstalled();
   return (
     <section id="home-screen" className="max-w-xl scroll-mt-8 space-y-3">
       <h2 className="section-title">Home screen</h2>
@@ -28,17 +27,25 @@ export function HomeScreenHelp() {
         Add BookBox to your home screen and it opens like an app: full screen, straight away, and even with no signal. Changes you make offline sync when
         you&rsquo;re back.
       </p>
-      <div className="card p-5 text-sm">
-        {installed ? (
-          <p className="text-muted">You&rsquo;re using BookBox from your home screen.</p>
-        ) : (
-          <div className="space-y-4">
-            <HomeScreenSteps />
-            <p className="text-xs text-faint">The app keeps its own sign-in, so you&rsquo;ll sign in once more inside it.</p>
-          </div>
-        )}
-      </div>
+      <HomeScreenInstructions />
     </section>
+  );
+}
+
+/** The steps in a card, or a note that BookBox is already open from the home screen. In Settings and on /home-screen. */
+export function HomeScreenInstructions() {
+  const installed = useInstalled();
+  return (
+    <div className="card p-5 text-sm">
+      {installed ? (
+        <p className="text-muted">You&rsquo;re using BookBox from your home screen.</p>
+      ) : (
+        <div className="space-y-4">
+          <HomeScreenSteps />
+          <p className="text-xs text-faint">The app keeps its own sign-in, so you&rsquo;ll sign in once more inside it.</p>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -410,6 +410,13 @@ html:active-view-transition-type(nav-back)::view-transition-new(root) {
   animation: none;
 }
 
+/* The home-screen peek (HomeScreenPrompt), dropping in from above the screen. */
+@keyframes peek-in {
+  from {
+    transform: translateY(-120%);
+  }
+}
+
 @keyframes vt-fade-in {
   from {
     opacity: 0;

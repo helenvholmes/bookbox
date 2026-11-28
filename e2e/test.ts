@@ -9,12 +9,12 @@ const cover = fs.readFileSync(path.join(__dirname, "cover.jpg"));
  * OpenLibrary's cover 666 won't load (its cover server is down). Inventaire's come through the server.
  */
 export const test = base.extend<{ homeScreenPrompt: "close" | "keep" }>({
-  // The home-screen popup shows once per library, in whichever test opens the app first: close it, unless the test is about it.
+  // The home-screen peek shows once per library, in whichever test opens the app first: close it, unless the test is about it.
   homeScreenPrompt: ["close", { option: true }],
   page: async ({ page, homeScreenPrompt }, provide) => {
     if (homeScreenPrompt === "close")
-      await page.addLocatorHandler(page.getByRole("dialog", { name: "Add BookBox to your home screen" }), (dialog) =>
-        dialog.getByRole("button", { name: "Close" }).click(),
+      await page.addLocatorHandler(page.getByRole("region", { name: "Add BookBox to your home screen" }), (peek) =>
+        peek.getByRole("button", { name: "Close" }).click(),
       );
     await provide(page);
   },

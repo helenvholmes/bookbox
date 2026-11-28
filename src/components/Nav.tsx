@@ -30,7 +30,7 @@ const ICONS = {
 };
 
 /** Settings and the pages reached from it, which highlight Settings in the sidebar. */
-const SETTINGS_PAGES = ["/settings", "/spotify", "/missing-covers", "/missing-isbns", "/duplicates", "/refresh"];
+const SETTINGS_PAGES = ["/settings", "/spotify", "/missing-covers", "/missing-isbns", "/duplicates", "/refresh", "/home-screen"];
 
 function Icon({ d, className = "size-4" }: { d: string; className?: string }) {
   return (
@@ -412,7 +412,7 @@ export function Nav({ years, lists, canSignOut }: Props) {
   if (pathname === "/login") return null;
   const onLibrary = pathname === "/library";
   // Pages reached from the Menu tab, which lights up while you're on one.
-  const inMenu = ["/people", "/tags", "/lists", "/series", "/missing-covers", "/missing-isbns", "/duplicates", "/refresh", "/spotify", "/settings"].some((p) => pathname.startsWith(p));
+  const inMenu = ["/people", "/tags", "/lists", "/series", "/missing-covers", "/missing-isbns", "/duplicates", "/refresh", "/spotify", "/settings", "/home-screen"].some((p) => pathname.startsWith(p));
 
   const tabs = [
     { href: "/library", label: "Library", d: ICONS.library, active: onLibrary || (pathname.startsWith("/books/") && pathname !== "/books/new") },

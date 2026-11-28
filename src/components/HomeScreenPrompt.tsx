@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { dismissHomeScreenPromptAction } from "@/app/(app)/settings/actions";
-import { HomeScreenSteps, useInstalled } from "./HomeScreenHelp";
+import { useInstalled } from "./HomeScreenHelp";
 
-// Also kept on this device, so a page the service worker saved before the popup was closed doesn't bring it back.
+// Also kept on this device, so a page the service worker saved before the peek was closed doesn't bring it back.
 const DISMISSED_KEY = "bookbox:home-screen-prompt-dismissed";
 const TOAST_MS = 6000;
+const LEAVE_MS = 220;
+// How far up (px), or how fast (px/ms), a swipe has to go to send it away rather than spring back.
+const SWIPE_DISTANCE = 36;
+const SWIPE_SPEED = 0.5;
 
 const dismissedHere = () => {
   try {
@@ -16,35 +20,73 @@ const dismissedHere = () => {
     return false;
   }
 };
+const noSubscribe = () => () => {};
+
+function remember() {
+  try {
+    localStorage.setItem(DISMISSED_KEY, "1");
+  } catch {}
+  // Offline, it's saved here only, and the next visit online asks the server once more.
+  dismissHomeScreenPromptAction().catch(() => {});
+}
 
 /**
- * Once, the next time BookBox opens in a browser: how to add it to the home screen. Closing it (×, Escape or
- * the backdrop) saves that with the library so it never comes back, and a note says the steps are in Settings.
- * Not shown when BookBox is already open from the home screen.
+ * Once, the next time BookBox opens in a browser: a peek from the top of the screen offering to add it to the home
+ * screen, linking to the steps (/home-screen). Closing it (× or a swipe up) saves that with the library so it never
+ * comes back, and a note says the steps are in Settings. Not shown when BookBox is already open from the home screen.
  */
 export function HomeScreenPrompt() {
   const installed = useInstalled();
-  const ref = useRef<HTMLDialogElement>(null);
-  const [stage, setStage] = useState<"prompt" | "toast" | "done">("prompt");
+  // The server can't know, so it sends nothing and the peek arrives once the page has loaded.
+  const dismissed = useSyncExternalStore(noSubscribe, dismissedHere, () => true);
+  const [stage, setStage] = useState<"peek" | "leaving" | "toast" | "done">("peek");
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ y: number; t: number; moved: boolean } | null>(null);
 
   useEffect(() => {
-    const d = ref.current;
-    if (d && stage === "prompt" && !installed && !dismissedHere() && !d.open) d.showModal();
-  }, [installed, stage]);
-
-  useEffect(() => {
-    if (stage !== "toast") return;
-    const t = setTimeout(() => setStage("done"), TOAST_MS);
-    return () => clearTimeout(t);
+    if (stage === "leaving") {
+      const t = setTimeout(() => setStage("toast"), LEAVE_MS);
+      return () => clearTimeout(t);
+    }
+    if (stage === "toast") {
+      const t = setTimeout(() => setStage("done"), TOAST_MS);
+      return () => clearTimeout(t);
+    }
   }, [stage]);
 
-  function dismiss() {
-    setStage("toast");
-    try {
-      localStorage.setItem(DISMISSED_KEY, "1");
-    } catch {}
-    // Offline, it's saved here only, and the next visit online asks the server once more.
-    dismissHomeScreenPromptAction().catch(() => {});
+  function close() {
+    remember();
+    setStage("leaving");
+  }
+
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0) return;
+    drag.current = { y: e.clientY, t: e.timeStamp, moved: false };
+  }
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d) return;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.abs(dy) < 6) return;
+    if (!d.moved) {
+      // Only once it's a swipe, so a tap still reaches the link or the ×.
+      d.moved = true;
+      setDragging(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    // Up freely; down only a little, to feel it held in place.
+    setDragY(dy < 0 ? dy : dy * 0.2);
+  }
+  function onPointerUp(e: PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.moved) return;
+    setDragging(false);
+    const dy = e.clientY - d.y;
+    const speed = dy / Math.max(1, e.timeStamp - d.t);
+    if (dy < -SWIPE_DISTANCE || speed < -SWIPE_SPEED) close();
+    else setDragY(0);
   }
 
   if (stage === "done") return null;
@@ -63,37 +105,55 @@ export function HomeScreenPrompt() {
         </p>
       </div>
     );
+  if (installed || dismissed) return null;
 
+  const leaving = stage === "leaving";
   return (
-    <dialog
-      ref={ref}
-      onClose={dismiss}
-      // A click on the backdrop (the dialog element itself, outside its content) closes it.
-      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      aria-labelledby="home-screen-prompt-title"
-      className="m-auto max-h-[min(90dvh,40rem)] w-[min(92vw,28rem)] overflow-y-auto rounded-2xl border border-line bg-card p-0 text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+    <section
+      aria-label="Add BookBox to your home screen"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top))] motion-safe:animate-[peek-in_450ms_cubic-bezier(0.2,0.9,0.3,1)_600ms_backwards] md:left-56"
     >
-      {/* Focus starts on the popup, not its × (which would show a focus ring straight away). */}
-      <div autoFocus tabIndex={-1} className="space-y-4 p-6 text-sm outline-none">
-        <div className="flex items-start gap-4">
-          <h2 id="home-screen-prompt-title" className="display flex-1 text-2xl leading-tight">
-            Add BookBox to your home screen
-          </h2>
-          <button
-            type="button"
-            onClick={() => ref.current?.close()}
-            aria-label="Close"
-            className="-mt-1.5 -mr-2 flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-ink"
-          >
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden>
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
+      <div
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        style={{
+          transform: leaving ? "translateY(calc(-100% - 2rem))" : `translateY(${dragY}px)`,
+          opacity: leaving ? 0 : 1,
+          transition: dragging ? "none" : `transform ${LEAVE_MS}ms ease-out, opacity ${LEAVE_MS}ms ease-out`,
+        }}
+        className="card pointer-events-auto relative flex w-full max-w-md touch-none items-center gap-2.5 py-2.5 pr-1.5 pl-2.5 shadow-xl shadow-shadow select-none"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small static icon */}
+        <img src="/icons/icon-192.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-[0.55rem]" draggable={false} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium leading-snug">Add to home screen</p>
+          <p className="text-xs text-muted">Opens like an app, even offline.</p>
         </div>
-        <p className="text-muted">It opens like an app: full screen, straight away, and even with no signal.</p>
-        <HomeScreenSteps />
-        <p className="text-xs text-faint">The app keeps its own sign-in, so you&rsquo;ll sign in once more inside it.</p>
+        <Link
+          href="/home-screen"
+          onClick={() => {
+            remember();
+            setStage("done");
+          }}
+          className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-ink"
+        >
+          Show me
+        </Link>
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Close"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-ink"
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        {/* A handle, to say it can be swiped away. */}
+        <span className="absolute bottom-1 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full bg-line" aria-hidden />
       </div>
-    </dialog>
+    </section>
   );
 }
