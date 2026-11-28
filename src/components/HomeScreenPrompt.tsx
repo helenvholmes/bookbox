@@ -151,19 +151,17 @@ export function HomeScreenPrompt() {
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- a small static icon */}
         <img src="/icons/icon-192.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-[0.55rem]" draggable={false} />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium leading-snug">Add to home screen</p>
-          <Link
-            href="/home-screen"
-            onClick={() => {
-              remember();
-              setStage("done");
-            }}
-            className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
-          >
-            Show me <span aria-hidden>→</span>
-          </Link>
-        </div>
+        <p className="min-w-0 flex-1 text-sm font-medium leading-snug">Add to home screen</p>
+        <Link
+          href="/home-screen"
+          onClick={() => {
+            remember();
+            setStage("done");
+          }}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-ink"
+        >
+          Show me <span aria-hidden>→</span>
+        </Link>
         {/* A handle, to say it can be swiped away. */}
         <span className="absolute bottom-1 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full bg-line" aria-hidden />
       </div>
