@@ -1,6 +1,7 @@
 import path from "node:path";
 import { createClient } from "@libsql/client";
-import { expect, test, type Page } from "./test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./test";
 
 test.use({ homeScreenPrompt: "keep" });
 
@@ -21,7 +22,8 @@ test("offers to add BookBox to the home screen once, then points to Settings", a
   const peek = peekOf(page);
   await expect(peek).toBeVisible();
 
-  await peek.getByRole("button", { name: "Close" }).click();
+  await expect(peek.getByRole("button")).toHaveCount(0); // no ×: it's swiped away (or Escape, for a keyboard)
+  await page.keyboard.press("Escape");
   await expect(peek).toBeHidden();
   const toast = page.getByRole("status").filter({ hasText: "Changed your mind?" });
   await expect(toast).toBeVisible();
@@ -42,7 +44,7 @@ test("swiping the peek up closes it, and the note's link opens the steps in Sett
   await expect(peek).toBeVisible();
   await page.waitForTimeout(1200); // let it finish dropping in
 
-  const box = (await peek.getByText("Opens like an app").boundingBox())!;
+  const box = (await peek.getByText("Add to home screen").boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
@@ -59,9 +61,37 @@ test("swiping the peek up closes it, and the note's link opens the steps in Sett
 test("the peek's Show me opens the steps", async ({ page }) => {
   await showPromptAgain();
   await page.goto("/library");
-  await peekOf(page).getByRole("link", { name: "Show me" }).click();
+  await peekOf(page).getByRole("link", { name: /Show me/ }).click();
   await expect(page).toHaveURL(/\/home-screen$/);
   await expect(page.getByRole("heading", { name: "Add BookBox to your home screen" })).toBeVisible();
   await expect(page.getByText("Add to Home Screen", { exact: true })).toBeVisible();
   await expect(peekOf(page)).toHaveCount(0);
+});
+
+test("isn't offered once BookBox has been opened from the home screen, even in a browser", async ({ browser }) => {
+  await showPromptAgain();
+  const installed = await browser.newContext({ baseURL: "http://localhost:3210" });
+  // As if opened from the home screen.
+  await installed.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q: string) => {
+      const list = real(q);
+      if (q.includes("display-mode: standalone")) Object.defineProperty(list, "matches", { value: true });
+      return list;
+    };
+  });
+  const app = await installed.newPage();
+  await app.goto("/library");
+  await app.waitForTimeout(1500); // past the moment it would arrive
+  await expect(peekOf(app)).toHaveCount(0);
+  await app.waitForLoadState("networkidle"); // the app's saying so
+  await installed.close();
+
+  // Then in a browser tab: the page comes without it.
+  const tab = await browser.newContext({ baseURL: "http://localhost:3210" });
+  const page = await tab.newPage();
+  await page.goto("/library");
+  await page.waitForTimeout(1500);
+  await expect(peekOf(page)).toHaveCount(0);
+  await tab.close();
 });

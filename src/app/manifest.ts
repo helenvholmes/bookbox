@@ -19,6 +19,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       { src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml" },
     ],
+    // BookBox itself, so a browser tab can ask whether it's on the home screen (navigator.getInstalledRelatedApps,
+    // Chrome on Android) and not offer to add it again.
+    related_applications: [{ platform: "webapp", url: "/manifest.webmanifest" }],
     shortcuts: [{ name: "Add a book", url: "/books/new", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] }],
   };
 }

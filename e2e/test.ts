@@ -13,8 +13,8 @@ export const test = base.extend<{ homeScreenPrompt: "close" | "keep" }>({
   homeScreenPrompt: ["close", { option: true }],
   page: async ({ page, homeScreenPrompt }, provide) => {
     if (homeScreenPrompt === "close")
-      await page.addLocatorHandler(page.getByRole("region", { name: "Add BookBox to your home screen" }), (peek) =>
-        peek.getByRole("button", { name: "Close" }).click(),
+      await page.addLocatorHandler(page.getByRole("region", { name: "Add BookBox to your home screen" }), () =>
+        page.keyboard.press("Escape"),
       );
     await provide(page);
   },

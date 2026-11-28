@@ -32,8 +32,8 @@ function remember() {
 
 /**
  * Once, the next time BookBox opens in a browser: a peek from the top of the screen offering to add it to the home
- * screen, linking to the steps (/home-screen). Closing it (× or a swipe up) saves that with the library so it never
- * comes back, and a note says the steps are in Settings. Not shown when BookBox is already open from the home screen.
+ * screen, linking to the steps (/home-screen). Swiping it up (or Escape) saves that with the library so it never comes
+ * back, and a note says the steps are in Settings. Never shown once BookBox is on the home screen.
  */
 export function HomeScreenPrompt() {
   const installed = useInstalled();
@@ -42,6 +42,30 @@ export function HomeScreenPrompt() {
   const [stage, setStage] = useState<"peek" | "leaving" | "toast" | "done">("peek");
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
+  // Chrome on Android can tell that BookBox is on the home screen even in a browser tab (see related_applications in
+  // manifest.ts). Null until it has answered; other browsers answer no straight away.
+  const [onHomeScreen, setOnHomeScreen] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
+    Promise.resolve(nav.getInstalledRelatedApps?.() ?? [])
+      .then((apps) => setOnHomeScreen(apps.length > 0))
+      .catch(() => setOnHomeScreen(false));
+  }, []);
+
+  // Already on the home screen: never offer it, here or in a browser tab later (it's saved with the library, and
+  // Safari can't tell otherwise). Opening BookBox from the home screen once is enough.
+  useEffect(() => {
+    if (!dismissed && (installed || onHomeScreen)) remember();
+  }, [dismissed, installed, onHomeScreen]);
+
+  // With the × gone, Escape closes it too, for a keyboard.
+  useEffect(() => {
+    if (stage !== "peek" || dismissed || installed || onHomeScreen !== false) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const drag = useRef<{ y: number; t: number; moved: boolean } | null>(null);
 
   useEffect(() => {
@@ -70,7 +94,7 @@ export function HomeScreenPrompt() {
     const dy = e.clientY - d.y;
     if (!d.moved && Math.abs(dy) < 6) return;
     if (!d.moved) {
-      // Only once it's a swipe, so a tap still reaches the link or the ×.
+      // Only once it's a swipe, so a tap still reaches the link.
       d.moved = true;
       setDragging(true);
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -105,7 +129,7 @@ export function HomeScreenPrompt() {
         </p>
       </div>
     );
-  if (installed || dismissed) return null;
+  if (installed || dismissed || onHomeScreen !== false) return null;
 
   const leaving = stage === "leaving";
   return (
@@ -123,34 +147,23 @@ export function HomeScreenPrompt() {
           opacity: leaving ? 0 : 1,
           transition: dragging ? "none" : `transform ${LEAVE_MS}ms ease-out, opacity ${LEAVE_MS}ms ease-out`,
         }}
-        className="card pointer-events-auto relative flex w-full max-w-md touch-none items-center gap-2.5 py-2.5 pr-1.5 pl-2.5 shadow-xl shadow-shadow select-none"
+        className="card pointer-events-auto relative flex w-full max-w-md touch-none items-center gap-3 px-3 pt-2.5 pb-3.5 shadow-xl shadow-shadow select-none"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- a small static icon */}
         <img src="/icons/icon-192.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-[0.55rem]" draggable={false} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium leading-snug">Add to home screen</p>
-          <p className="text-xs text-muted">Opens like an app, even offline.</p>
+          <Link
+            href="/home-screen"
+            onClick={() => {
+              remember();
+              setStage("done");
+            }}
+            className="inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
+          >
+            Show me <span aria-hidden>→</span>
+          </Link>
         </div>
-        <Link
-          href="/home-screen"
-          onClick={() => {
-            remember();
-            setStage("done");
-          }}
-          className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-accent-ink"
-        >
-          Show me
-        </Link>
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Close"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-raised hover:text-ink"
-        >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden>
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
         {/* A handle, to say it can be swiped away. */}
         <span className="absolute bottom-1 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full bg-line" aria-hidden />
       </div>
