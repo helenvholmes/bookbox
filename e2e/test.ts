@@ -8,7 +8,16 @@ const cover = fs.readFileSync(path.join(__dirname, "cover.jpg"));
  * The browser's view of the catalogs' cover servers, matching catalog-stub.mjs on the server:
  * OpenLibrary's cover 666 won't load (its cover server is down). Inventaire's come through the server.
  */
-export const test = base.extend({
+export const test = base.extend<{ homeScreenPrompt: "close" | "keep" }>({
+  // The home-screen peek shows once per library, in whichever test opens the app first: close it, unless the test is about it.
+  homeScreenPrompt: ["close", { option: true }],
+  page: async ({ page, homeScreenPrompt }, provide) => {
+    if (homeScreenPrompt === "close")
+      await page.addLocatorHandler(page.getByRole("region", { name: "Add BookBox to your home screen" }), () =>
+        page.keyboard.press("Escape"),
+      );
+    await provide(page);
+  },
   context: async ({ context }, provide) => {
     await context.route("https://covers.openlibrary.org/**", (route) =>
       route.request().url().includes("/666-") ? route.abort("connectionreset") : route.fulfill({ body: cover, contentType: "image/jpeg" }),

@@ -33,3 +33,15 @@ export async function saveSettings(s: Settings) {
 export async function ownerName(): Promise<string | null> {
   return (await getSettings()).ownerName || null;
 }
+
+// Whether the "Add BookBox to your home screen" popup was closed. Kept apart from Settings, as the form there doesn't edit it.
+const HOME_SCREEN_PROMPT = "home_screen_prompt_dismissed";
+
+/** Whether you've closed the home-screen popup, so it's never shown again (the steps stay in Settings). */
+export async function homeScreenPromptDismissed(): Promise<boolean> {
+  return !!(await db.prepare("SELECT 1 FROM settings WHERE key = ?").get(HOME_SCREEN_PROMPT));
+}
+
+export async function dismissHomeScreenPrompt() {
+  await db.prepare("INSERT INTO settings (key, value) VALUES (?, '1') ON CONFLICT(key) DO NOTHING").run(HOME_SCREEN_PROMPT);
+}
