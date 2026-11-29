@@ -126,7 +126,7 @@ test("moving a book to another shelf goes straight there", async ({ page }) => {
 test("the phone's tab bar and menu are easy to tap", async ({ page }) => {
   await page.goto("/people");
   const tabs = page.getByRole("navigation", { name: "Tabs" });
-  await expect(tabs.getByRole("link")).toHaveText(["Library", "Add", "Stats", "Calendar"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Library", "Add", "Calendar", "Stats"]);
   // People and Tags are in the menu, which lights up while you're on one of them.
   await expect(tabs.getByRole("button", { name: "Menu" })).toHaveClass(/text-ink/);
 

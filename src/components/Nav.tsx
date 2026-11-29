@@ -417,8 +417,8 @@ export function Nav({ years, lists, canSignOut }: Props) {
   const tabs = [
     { href: "/library", label: "Library", d: ICONS.library, active: onLibrary || (pathname.startsWith("/books/") && pathname !== "/books/new") },
     { href: "/books/new", label: "Add", d: ICONS.add, active: pathname === "/books/new" },
-    { href: "/stats", label: "Stats", d: ICONS.stats, active: pathname.startsWith("/stats") },
     { href: "/calendar", label: "Calendar", d: ICONS.calendar, active: pathname.startsWith("/calendar") },
+    { href: "/stats", label: "Stats", d: ICONS.stats, active: pathname.startsWith("/stats") },
   ];
   const tappedIndex = tapped?.from === location ? tabs.findIndex((t) => t.href === tapped.href) : -1;
   // Which tab is lit: the one just tapped, else this page's (the Menu tab is the last), else none.
