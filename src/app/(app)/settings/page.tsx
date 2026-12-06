@@ -145,6 +145,9 @@ export default async function SettingsPage(props: PageProps<"/settings">) {
                       </span>
                     )}
                   </p>
+                  <p className="text-sm text-muted">
+                    BookBox only sees audiobooks saved to Your Library on Spotify. If you&rsquo;re listening to one you haven&rsquo;t saved, save it there first.
+                  </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <Link href="/spotify" className="btn btn-primary rounded-full px-4">
                       Your audiobooks
