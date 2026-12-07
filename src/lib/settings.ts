@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { connection } from "next/server";
 import { db } from "./db";
 
 /**
@@ -39,6 +40,9 @@ const HOME_SCREEN_PROMPT = "home_screen_prompt_dismissed";
 
 /** Whether you've closed the home-screen popup, so it's never shown again (the steps stay in Settings). */
 export async function homeScreenPromptDismissed(): Promise<boolean> {
+  // Rendered by the layout around every page, so without this a static page (like /authors) would
+  // try to read it at build time, with no request to say whose library it is.
+  await connection();
   return !!(await db.prepare("SELECT 1 FROM settings WHERE key = ?").get(HOME_SCREEN_PROMPT));
 }
 
