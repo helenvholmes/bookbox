@@ -12,6 +12,7 @@ export function Cover({
   bleed = false,
   srcBase = "/covers",
   transitionName,
+  colorKey,
 }: {
   cover: string | null;
   title: string;
@@ -26,9 +27,11 @@ export function Cover({
   srcBase?: string;
   /** A view-transition-name, for a cover that moves between pages (see src/lib/cover-handoff.ts). */
   transitionName?: string;
+  /** What picks the generated spine's colour, when it shouldn't be the title (defaults to the title). */
+  colorKey?: string;
 }) {
   const rounding = bleed ? "" : "rounded-md";
-  const spine = <Spine title={title} author={author} />;
+  const spine = <Spine title={title} author={author} colorKey={colorKey ?? title} />;
   return (
     // A fixed 2:3 frame the cover fills (see CoverImage for how odd shapes fit), or the spine when there's no cover
     // or it won't load.
@@ -39,8 +42,8 @@ export function Cover({
 }
 
 /** A generated "spine" so books without covers still look like books. */
-function Spine({ title, author }: { title: string; author?: string }) {
-  const color = PALETTE[[...title].reduce((n, c) => n + c.charCodeAt(0), 0) % PALETTE.length];
+function Spine({ title, author, colorKey }: { title: string; author?: string; colorKey: string }) {
+  const color = PALETTE[[...colorKey].reduce((n, c) => n + c.charCodeAt(0), 0) % PALETTE.length];
   return (
     <div
       aria-hidden

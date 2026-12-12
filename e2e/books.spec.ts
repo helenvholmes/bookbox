@@ -10,6 +10,24 @@ test("adds a book by hand", async ({ page }) => {
   await expect(page.getByText("Katie Doyle").first()).toBeVisible();
 });
 
+test("keeps the spine's colour while a title is typed by hand", async ({ page }) => {
+  await page.goto("/books/new");
+  await page.getByRole("button", { name: "Enter a book by hand instead" }).click();
+  const spine = page.locator("[data-cover] > div");
+  const colour = () => spine.evaluate((el) => getComputedStyle(el).backgroundImage);
+  const title = page.locator("input[name=title]");
+  await title.click();
+  const before = await colour();
+  // Each of these titles alone gives the spine a different colour.
+  for (const t of ["N", "No", "Not", "Note", "Notes"]) {
+    await title.fill(t);
+    await expect(spine).toContainText(t);
+    expect(await colour()).toBe(before);
+  }
+  await page.locator("input[name=author]").click();
+  await expect.poll(colour).not.toBe(before);
+});
+
 test("finds a book, shows its cover and saves it", async ({ page }) => {
   await search(page, "lighthouse keeper");
   const result = page.getByRole("button", { name: /The Lighthouse Keeper/ });

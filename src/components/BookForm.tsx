@@ -152,6 +152,10 @@ export function BookForm({
 
   useEffect(() => () => void (filePreview && URL.revokeObjectURL(filePreview)), [filePreview]);
 
+  // The spine's colour comes from the title, so it would flicker through the palette while the title is typed: hold
+  // it while the title field has focus, and let it settle on the finished title on blur.
+  const [heldTitle, setHeldTitle] = useState<string | null>(null);
+
   const set = (k: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setFields((f) => ({ ...f, [k]: e.target.value }));
 
@@ -255,7 +259,14 @@ export function BookForm({
       {opts.area ? (
         <textarea name={k} className="field" value={fields[k]} onChange={set(k)} />
       ) : (
-        <input name={k} className="field" value={fields[k]} onChange={set(k)} inputMode={opts.inputMode} />
+        <input
+          name={k}
+          className="field"
+          value={fields[k]}
+          onChange={set(k)}
+          inputMode={opts.inputMode}
+          {...(k === "title" && { onFocus: () => setHeldTitle(fields.title), onBlur: () => setHeldTitle(null) })}
+        />
       )}
       {opts.hint && <span className="mt-1 block text-xs text-muted">{opts.hint}</span>}
       {(OL_FIELDS as readonly string[]).includes(k) && suggestion(k as OLField)}
@@ -352,9 +363,9 @@ export function BookForm({
                   className="aspect-[2/3] w-full rounded-md bg-line object-cover"
                 />
               ) : hasSavedCover ? (
-                <Cover cover={book!.cover} title={fields.title} />
+                <Cover cover={book!.cover} title={fields.title} colorKey={heldTitle ?? fields.title} />
               ) : (
-                <Cover cover={null} title={fields.title || "No cover"} author={fields.author} />
+                <Cover cover={null} title={fields.title || "No cover"} author={fields.author} colorKey={(heldTitle ?? fields.title) || "No cover"} />
               )}
               <input ref={fileRef} type="file" name="cover_file" accept="image/*" className="sr-only" id="cover_file" onChange={onFile} />
               <label htmlFor="cover_file" className="btn w-full cursor-pointer px-2 py-1.5 text-xs">
