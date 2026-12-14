@@ -55,11 +55,29 @@ Then start it:
 docker compose up -d
 ```
 
+On an older Docker that says `'compose' is not a docker command`, use `docker-compose` (with a hyphen) instead, here and in the update command below: the compose file works with docker-compose 1.27 and later.
+
 Open `http://your-server:3000` and sign in with your email and that password; the first sign-in creates your account. Your library (the database and covers) is in `./bookbox-data` next to the compose file, so back up that folder. To update, run `docker compose pull && docker compose up -d`.
 
 The image is `ghcr.io/helenvholmes/bookbox` (`latest`, or a version such as `1` or `1.0.0`), for 64-bit Intel/AMD and ARM. It works over plain http on your home network; put it behind a reverse proxy with HTTPS (Caddy, Traefik, Nginx Proxy Manager) before opening it to the internet, as the camera barcode scanner, offline mode and installing to the home screen all need HTTPS. Without Turso or R2 settings, invited family and friends get libraries of their own as files in the same folder. Every setting in the [table below](#environment-variables) works as an environment variable in the compose file.
 
 To build the image yourself instead, clone this repository and run `docker compose up -d --build` with `build: .` in place of the `image:` line.
+
+### On a WD My Cloud
+
+The My Cloud PR2100 and PR4100 (64-bit Intel) can run BookBox; the 32-bit ARM models (EX2 Ultra, EX4100, Mirror) can't run the image. If **Apps** in the dashboard doesn't list Docker, install the community [wd-mycloud-docker](https://github.com/polius/wd-mycloud-docker) app with **Install an app manually**. Then:
+
+1. Under **Settings → Network**, turn on **SSH** and set its password. The user is `sshd`.
+2. Under **Shares**, add a share called `bookbox`. New shares are **Public**, open to everyone on your network; switch that off if you'd rather they weren't.
+3. Copy your SSH key across. `ssh-copy-id` fails on My Cloud's shell, so use this instead, and run it again if a reboot forgets the key:
+
+   ```bash
+   cat ~/.ssh/id_ed25519.pub | ssh sshd@your-nas 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys'
+   ```
+
+4. Over SSH, put `docker-compose.yml` and `.env` in `/mnt/HD/HD_a2/bookbox` and start it from there as above. The Docker app from WD's own app list has only `docker-compose`.
+
+Your library then lives in the `bookbox` share, under `bookbox-data`. A WD firmware update may remove Docker; reinstall it and run the same command again, and your library is still there.
 
 ## Deploy your own (free)
 
@@ -154,7 +172,7 @@ npx playwright install chromium   # once
 npm test
 ```
 
-The tests drive the app in a real browser through everyday actions: adding a book by hand, finding one by search and saving it with its cover (also when OpenLibrary's cover server is down), editing and deleting. Each run starts its own copy of the app on port 3210 with an empty library in `e2e/.data`, and never reaches the real book catalogs: `e2e/catalog-stub.mjs` answers for them from `e2e/fixtures.mjs`, and keeps covers in a stand-in for Cloudflare R2 that, like R2, refuses uploads without a Content-Length. `e2e/demo.spec.ts` runs against a second copy in demo mode on port 3211. Stop `npm run dev` first, as Next.js runs one dev server per project. Add a test to `e2e/` when you add or change a common action.
+The tests drive the app in a real browser through everyday actions: adding a book by hand, finding one by search and saving it with its cover (also when OpenLibrary's cover server is down), editing and deleting. Each run starts its own copy of the app on port 3210 with an empty library in `e2e/.data`, and never reaches the real book catalogs: `e2e/catalog-stub.mjs` answers for them from `e2e/fixtures.mjs`, and keeps covers in a stand-in for Cloudflare R2 that, like R2, refuses uploads without a Content-Length. `e2e/demo.spec.ts` runs against a second copy in demo mode on port 3211, and `e2e/self-hosted.spec.ts` against a third on port 3212, set up like a Docker install with a password. Stop `npm run dev` first, as Next.js runs one dev server per project. Add a test to `e2e/` when you add or change a common action.
 
 ### Moving a local library to your hosted copy
 

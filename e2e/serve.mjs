@@ -6,7 +6,7 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 // Each server wipes its own folder: Playwright starts them one after the other, and the demo's wiping the
 // other's would delete the database under a server that has already set it up.
-const data = path.join(import.meta.dirname, process.env.DEMO === "1" ? ".data-demo" : ".data");
+const data = path.join(import.meta.dirname, process.env.DEMO === "1" ? ".data-demo" : process.env.SELF_HOSTED === "1" ? ".data-self-hosted" : ".data");
 fs.rmSync(data, { recursive: true, force: true });
 fs.mkdirSync(data);
 
@@ -26,6 +26,12 @@ if (process.env.DEMO === "1") {
   for (const k of ["HARDCOVER_TOKEN", "SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"]) env[k] = "";
   env.BOOKBOX_DEMO = "1";
   env.BOOKBOX_DIST_DIR = ".next/e2e-demo";
+}
+
+// SELF_HOSTED=1: a copy run with Docker, as the README describes, with a password (made up here) and not on Vercel.
+if (process.env.SELF_HOSTED === "1") {
+  Object.assign(env, { BOOKBOX_PASSWORD: "e2e-self-hosted-passphrase", BOOKBOX_SECRET: "e2e-self-hosted-secret" });
+  env.BOOKBOX_DIST_DIR = ".next/e2e-self-hosted";
 }
 
 const port = process.env.PORT ?? "3210";

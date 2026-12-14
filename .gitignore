@@ -47,5 +47,6 @@ next-env.d.ts
 # end-to-end tests
 /e2e/.data
 /e2e/.data-demo
+/e2e/.data-self-hosted
 /test-results
 /playwright-report
