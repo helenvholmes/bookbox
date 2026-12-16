@@ -12,6 +12,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - When placeholders, hints, docs or comments need a generic person's name (an input's "e.g. …", a sample share page title), use women's names: Katie, Samantha, and the like.
 
+## Gotchas
+
+- `.claude/launch.json` needs the full path to `node`, because the Claude app doesn't see the shell's `PATH`. When setting it up on a new machine, ask the person where `node` is (`which node`) instead of reusing the path already in the file.
+
 ## Before you commit
 
 - Type-check the way CI does: `npx next typegen && npx tsc --noEmit` (the route types come from Next.js, not the repo), then `npm run lint`.
@@ -21,3 +25,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Ask first
 
 - `npm run push:cloud` replaces the hosted database; `npm run pull:cloud` overwrites the local one. Both read the keys in `.env.cloud`.
+- Tagging a release or bumping `version` in `package.json`: a pushed `v*` tag publishes the Docker image to ghcr.io.
