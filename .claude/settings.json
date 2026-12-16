@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev)",
+      "Bash(npm run build)",
+      "Bash(npm run start)",
+      "Bash(npm run lint)",
+      "Bash(npm test:*)",
+      "Bash(npx next typegen)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npx playwright install chromium)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./.env.production)",
+      "Read(./.env.development)",
+      "Read(./.env.cloud)",
+      "Read(**/*.pem)"
+    ]
+  }
+}
